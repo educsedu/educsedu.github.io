@@ -1,0 +1,21 @@
+{
+  "name": "luis-chahua-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "playwright test",
+    "check": "npm run format:check && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0-alpha-2026-12-07",
+    "prettier": "^4.0.0-alpha.13",
+    "vite": "^8.4.1"
+  }
+}
