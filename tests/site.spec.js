@@ -204,6 +204,40 @@ test("content and links remain useful with JavaScript disabled", async ({
   await context.close();
 });
 
+test("booking links reach Calendly from every page without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const bookingURL = "https://calendly.com/luischahua929/new-meeting";
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  await context.route(bookingURL, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Calendly</title>",
+    }),
+  );
+  const page = await context.newPage();
+
+  for (const { path } of pages) {
+    await page.goto(new URL(path, baseURL).href);
+    await page
+      .locator("footer")
+      .getByRole("link", { name: "Book a call", exact: true })
+      .click();
+    await expect(page).toHaveURL(bookingURL);
+  }
+
+  for (const path of ["/", "/work/"]) {
+    await page.goto(new URL(path, baseURL).href);
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Book a call", exact: true })
+      .click();
+    await expect(page).toHaveURL(bookingURL);
+  }
+  await context.close();
+});
+
 test("the beach scenery loads locally and respects reduced motion", async ({
   page,
   request,
