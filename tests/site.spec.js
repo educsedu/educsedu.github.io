@@ -11,7 +11,7 @@ test("navigation, publication sources and the downloadable CV work", async ({
 
   await expect(page).toHaveTitle("Luis Chahua | Mathematics & AI");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Luis Chahua.",
+    "Hi, I\u2019m Luis.",
   );
 
   const targets = await page.locator('a[href^="#"]').evaluateAll((links) =>
@@ -152,7 +152,7 @@ test("content and links remain useful with JavaScript disabled", async ({
   const page = await context.newPage();
   await page.goto(baseURL);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Luis Chahua.",
+    "Hi, I\u2019m Luis.",
   );
   await expect(page.locator(".publication")).toHaveCount(3);
   await expect(page.getByRole("link", { name: "Download CV" })).toBeVisible();
@@ -163,4 +163,27 @@ test("content and links remain useful with JavaScript disabled", async ({
     "Triangle packing in the complete graph K4",
   );
   await context.close();
+});
+
+test("the beach scenery loads locally and respects reduced motion", async ({
+  page,
+  request,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const scenery = page.locator(".coastline");
+  await expect(scenery).toHaveAttribute("aria-hidden", "true");
+  const background = await scenery.evaluate(
+    (element) => getComputedStyle(element).backgroundImage,
+  );
+  const imageURL = background.match(/url\(["']?(.*?)["']?\)/)?.[1];
+  expect(imageURL).toBeTruthy();
+  expect(new URL(imageURL).origin).toBe(new URL(page.url()).origin);
+  const response = await request.get(imageURL);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await response.text()).toContain("<svg");
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+  await expect(scenery).toHaveCSS("animation-name", "none");
 });
