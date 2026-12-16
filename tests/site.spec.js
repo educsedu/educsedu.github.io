@@ -60,6 +60,35 @@ test("the homepage leads to the story, research and downloadable CV", async ({
   expect(errors).toEqual([]);
 });
 
+test("biography links open UTEC and the Wikipedia explanation without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const { name, url } of [
+    { name: "UTEC", url: "https://utec.edu.pe/" },
+    {
+      name: "Tuza\u2019s conjecture",
+      url: "https://en.wikipedia.org/wiki/Tuza%27s_conjecture",
+    },
+  ]) {
+    await context.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>Biography destination</title>",
+      }),
+    );
+    await page.goto(baseURL);
+    await page
+      .getByRole("main")
+      .getByRole("link", { name, exact: true })
+      .click();
+    await expect(page).toHaveURL(url);
+  }
+  await context.close();
+});
+
 test("the graph demonstrates a maximum packing and a minimum cover", async ({
   page,
 }) => {
