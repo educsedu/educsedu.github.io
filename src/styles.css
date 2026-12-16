@@ -600,13 +600,19 @@ h2 {
   font-size: 1rem;
 }
 
-.email-link {
-  display: inline-block;
-  max-width: 100%;
+.email-addresses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
   margin-top: 16px;
-  padding-block: 10px;
   overflow-wrap: anywhere;
-  font-size: 1rem;
+}
+
+.site-footer .email-addresses {
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
 }
 
 .site-footer {

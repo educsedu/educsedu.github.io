@@ -238,6 +238,32 @@ test("booking links reach Calendly from every page without JavaScript", async ({
   await context.close();
 });
 
+test("email contacts stay readable and non-clickable without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+
+  for (const { path } of pages) {
+    await page.goto(new URL(path, baseURL).href);
+    await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+    for (const address of ["luischahua929@gmail", "luischahua@microsoft"]) {
+      await expect(
+        page.locator("footer").getByText(address, { exact: true }),
+      ).toBeVisible();
+      expect(
+        await page
+          .getByText(address, { exact: true })
+          .evaluateAll((elements) =>
+            elements.every((element) => element.closest("a") === null),
+          ),
+      ).toBe(true);
+    }
+  }
+  await context.close();
+});
+
 test("the beach scenery loads locally and respects reduced motion", async ({
   page,
   request,
