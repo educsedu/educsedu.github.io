@@ -1,7 +1,14 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("navigation, publication sources and the downloadable CV work", async ({
+const pages = [
+  { path: "/", heading: "Luis Chahua" },
+  { path: "/story/", heading: "My story" },
+  { path: "/work/", heading: "Work" },
+  { path: "/things/", heading: "Things" },
+];
+
+test("the homepage leads to the story, research and downloadable CV", async ({
   page,
   request,
 }) => {
@@ -11,21 +18,21 @@ test("navigation, publication sources and the downloadable CV work", async ({
 
   await expect(page).toHaveTitle("Luis Chahua | Mathematics & AI");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Hi, I\u2019m Luis.",
+    "Luis Chahua",
   );
+  await expect(page.locator(".publication")).toHaveCount(0);
 
-  const targets = await page.locator('a[href^="#"]').evaluateAll((links) =>
-    links.map((link) => ({
-      href: link.getAttribute("href"),
-      exists: Boolean(document.getElementById(link.hash.slice(1))),
-    })),
-  );
-  expect(targets.every((target) => target.exists)).toBe(true);
+  await page.getByRole("link", { name: "Read my story", exact: true }).click();
+  await expect(page).toHaveURL(/\/story\/$/);
+  await expect(page).toHaveTitle("My story | Luis Chahua");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My story");
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "My story" }),
+  ).toHaveAttribute("aria-current", "page");
   await page
-    .getByRole("navigation")
-    .getByRole("link", { name: "Research", exact: true })
+    .getByRole("link", { name: "Tuza\u2019s conjecture", exact: true })
     .click();
-  await expect(page).toHaveURL(/#research$/);
+  await expect(page).toHaveURL(/\/work\/#research$/);
   await expect(
     page.getByRole("heading", { name: "Working on open questions." }),
   ).toBeInViewport();
@@ -56,7 +63,7 @@ test("navigation, publication sources and the downloadable CV work", async ({
 test("the graph demonstrates a maximum packing and a minimum cover", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/work/");
   const packing = page.getByRole("button", {
     name: "Pack triangles",
     exact: true,
@@ -124,23 +131,41 @@ test("the graph demonstrates a maximum packing and a minimum cover", async ({
   );
 });
 
-test("the page stays accessible and readable on desktop and small screens", async ({
+test("every page loads directly and stays accessible on desktop and small screens", async ({
   page,
 }) => {
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
-    await expect(page.getByRole("navigation")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Say hello" })).toBeVisible();
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    expect(results.violations, `Accessibility at ${width}px`).toEqual([]);
+    for (const { path, heading } of pages) {
+      const response = await page.goto(path);
+      expect(response.status(), `Direct route ${path}`).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+        `Horizontal overflow on ${path} at ${width}px`,
+      ).toBe(true);
+      await expect(page.getByRole("navigation")).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "My story", exact: true }),
+      ).toBeVisible();
+      const targets = await page
+        .locator('a[href^="#"]')
+        .evaluateAll((links) =>
+          links.map((link) =>
+            Boolean(document.getElementById(link.hash.slice(1))),
+          ),
+        );
+      expect(targets.every(Boolean), `Fragment links on ${path}`).toBe(true);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(
+        results.violations,
+        `Accessibility on ${path} at ${width}px`,
+      ).toEqual([]);
+    }
   }
 });
 
@@ -151,9 +176,12 @@ test("content and links remain useful with JavaScript disabled", async ({
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(baseURL);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Hi, I\u2019m Luis.",
-  );
+  await page.getByRole("link", { name: "Read my story", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My story");
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Work", exact: true })
+    .click();
   await expect(page.locator(".publication")).toHaveCount(3);
   await expect(page.getByRole("link", { name: "Download CV" })).toBeVisible();
   await expect(
@@ -162,6 +190,17 @@ test("content and links remain useful with JavaScript disabled", async ({
   await expect(page.getByRole("img")).toHaveAccessibleName(
     "Triangle packing in the complete graph K4",
   );
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Things", exact: true })
+    .click();
+  const proofs = page.locator("#proofs");
+  await proofs.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(proofs).toHaveAttribute("open", "");
+  await expect(proofs.locator(".note-content")).toBeVisible();
+  await page.getByRole("link", { name: "Back home" }).click();
+  await expect(page).toHaveURL(baseURL + "/");
   await context.close();
 });
 
