@@ -208,7 +208,7 @@ test("booking links reach Calendly from every page without JavaScript", async ({
   browser,
   baseURL,
 }) => {
-  const bookingURL = "https://calendly.com/luischahua929/new-meeting";
+  const bookingURL = "https://calendly.com/luischahua/new-meeting";
   const context = await browser.newContext({ javaScriptEnabled: false });
   await context.route(bookingURL, (route) =>
     route.fulfill({
